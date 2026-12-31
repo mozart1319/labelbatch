@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LabelBatch — Barcode Label Maker</title>
+<meta name="description" content="Offline barcode label maker: import CSV or a list, generate Code128, QR, EAN-13 and UPC labels, then print full sheets or save as PDF. No account, no tracking.">
+<meta name="theme-color" content="#17324f">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+<style id="pageStyle">@page { size: Letter; margin: 0; }</style>
+</head>
+<body>
+<header class="no-print">
+  <div>
+    <h1>LabelBatch</h1>
+    <p class="tagline">Barcode label maker — CSV in, full printed sheets out.</p>
+  </div>
+  <p class="price-note">One-time purchase · USD 6.99 · Offline · No account</p>
+</header>
+
+<main>
+  <aside class="controls no-print" aria-label="LabelBatch controls">
+    <section class="panel">
+      <h2>Add items</h2>
+      <div class="grid2">
+        <label>Value / code
+          <input id="itemValue" type="text" autocomplete="off" placeholder="590123412345 or SKU-001">
+        </label>
+        <label>Barcode type
+          <select id="itemType">
+            <option value="default">Use default type</option>
+            <option value="code128">Code128</option>
+            <option value="qr">QR code</option>
+            <option value="ean13">EAN-13</option>
+            <option value="upc">UPC-A</option>
+          </select>
+        </label>
+        <label>Title on label
+          <input id="itemTitle" type="text" autocomplete="off" placeholder="Product name">
+        </label>
+        <label>Small line (price / SKU)
+          <input id="itemSub" type="text" autocomplete="off" placeholder="Optional">
+        </label>
+        <label>Copies
+          <input id="itemQty" type="number" min="1" max="1000" value="1">
+        </label>
+      </div>
+      <button id="addBtn" class="primary" type="button">Add item</button>
+      <p class="hint">EAN-13: enter 12 digits and the check digit is added, or 13 digits to verify. UPC-A: enter 11 digits, or 12 to verify.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Import CSV or list</h2>
+      <label class="file-label">CSV file
+        <input id="csvFile" type="file" accept=".csv,text/csv,text/plain">
+      </label>
+      <p class="hint">Columns by header name: <code>value</code> (or code/barcode/sku), <code>title</code>, <code>sub</code>, <code>qty</code>, <code>type</code>. Without headers: value, title, qty.</p>
+      <label>Paste a list (one per line: value, title, qty)
+        <textarea id="listInput" rows="4" placeholder="BATCH-001&#10;Widget B&#10;590123412345"></textarea>
+      </label>
+      <div class="row">
+        <button id="importListBtn" type="button">Import list</button>
+        <button id="sampleBtn" type="button">Load sample</button>
+        <button id="clearAllBtn" type="button" class="danger">Clear all</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Label sheet</h2>
+      <div class="grid2">
+        <label>Default barcode type
+          <select id="defaultType">
+            <option value="code128">Code128</option>
+            <option value="qr">QR code</option>
+            <option value="ean13">EAN-13</option>
+            <option value="upc">UPC-A</option>
+          </select>
+        </label>
+        <label>Sheet preset
+          <select id="presetSelect">
+            <option value="avery5160">Letter 30-up (3 × 10)</option>
+            <option value="avery5163">Letter 10-up (2 × 5)</option>
+            <option value="a4-21">A4 21-up (3 × 7)</option>
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+        <label>Page size
+          <select id="pageSize">
+            <option value="Letter">Letter</option>
+            <option value="A4">A4</option>
+          </select>
+        </label>
+        <label>Columns
+          <input id="colsInput" type="number" min="1" max="12" value="3">
+        </label>
+        <label>Rows
+          <input id="rowsInput" type="number" min="1" max="20" value="10">
+        </label>
+        <label>Label width (mm)
+          <input id="labelWInput" type="number" min="10" max="200" step="0.1" value="63.5">
+        </label>
+        <label>Label height (mm)
+          <input id="labelHInput" type="number" min="8" max="200" step="0.1" value="25.4">
+        </label>
+        <label>Gap across (mm)
+          <input id="gapXInput" type="number" min="0" max="30" step="0.1" value="3">
+        </label>
+        <label>Gap down (mm)
+          <input id="gapYInput" type="number" min="0" max="30" step="0.1" value="2">
+        </label>
+        <label>Top margin (mm)
+          <input id="marginTopInput" type="number" min="0" max="50" step="0.1" value="3.7">
+        </label>
+        <label>Left margin (mm)
+          <input id="marginLeftInput" type="number" min="0" max="50" step="0.1" value="9.7">
+        </label>
+        <label>Start at label # (blank offset)
+          <input id="skipInput" type="number" min="0" max="200" value="0">
+        </label>
+      </div>
+      <div class="checks">
+        <label><input id="showValueInput" type="checkbox" checked> Show value under barcode</label>
+        <label><input id="showTitleInput" type="checkbox" checked> Show title and small line</label>
+        <label><input id="showGuidesInput" type="checkbox" checked> Show cut guides on screen</label>
+      </div>
+      <p class="hint">Preset sizes fit the page. Check your sheet packaging if positions drift. “Start at label #” skips already-used labels on a partly used sheet.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Items <span id="itemCount" class="count">0</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Value</th><th>Title</th><th>Type</th><th>Copies</th><th>Status</th><th></th></tr></thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+      </div>
+      <div class="row">
+        <button id="exportJsonBtn" type="button">Export backup (JSON)</button>
+        <label class="file-label inline">Restore backup
+          <input id="backupFile" type="file" accept=".json,application/json">
+        </label>
+      </div>
+      <p id="statusMsg" class="status" role="status" aria-live="polite"></p>
+      <button id="printBtn" class="primary big" type="button">Print / Save as PDF</button>
+      <p class="hint">In the print dialog choose your label printer, or “Save as PDF” to keep a file. Margins: None, scale 100%.</p>
+    </section>
+  </aside>
+
+  <section class="preview-pane" aria-label="Print preview">
+    <div class="preview-head no-print">
+      <h2>Print preview</h2>
+      <p><span id="labelCount">0</span> labels · <span id="pageCount">0</span> page(s) · This is the print area</p>
+    </div>
+    <div id="preview"></div>
+    <p class="hint no-print">Narrow by design: import, generate and print. No drag-and-drop designer, no cloud, no account — everything stays on this device.</p>
+  </section>
+</main>
+
+<footer class="no-print">
+  <p>Works offline after first load. <a href="PRIVACY.md">Privacy</a> · Codes are generated on your device and never uploaded.</p>
+</footer>
+
+<script src="assets/vendor/JsBarcode.all.min.js"></script>
+<script src="assets/vendor/qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
